@@ -1,0 +1,6 @@
+src/renderer3d
+preview/seg*.mp4
+preview/silent.mp4
+preview/concat.txt
+preview/final.log
+__pycache__/

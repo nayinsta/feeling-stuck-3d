@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeling Stuck — بين بابين | ابحث اكتشف ابتكر اخترع</title>
+<style>
+  body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#0b1220;color:#eef3fb}
+  header{padding:2rem 1rem 1rem;text-align:center}
+  h1{margin:.2em 0;font-size:clamp(1.6rem,5vw,2.6rem)}
+  .motto{color:#ffc45c;font-weight:700;letter-spacing:.02em}
+  p.lead{max-width:44rem;margin:.6rem auto;line-height:1.9;color:#c7d3e6}
+  #scene{width:min(92vw,560px);height:min(120vw,720px);margin:1rem auto;border-radius:18px;
+         overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.5);touch-action:none;cursor:grab}
+  .hint{text-align:center;color:#8fa3c0;font-size:.9rem}
+  section{max-width:52rem;margin:2rem auto;padding:0 1rem 3rem;line-height:1.9}
+  ol{columns:2;column-gap:2.5rem}
+  li{break-inside:avoid;margin:.25rem 0}
+  code{background:#16233c;padding:.1em .45em;border-radius:6px;direction:ltr;display:inline-block}
+  a{color:#ffc45c}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<header>
+  <div class="motto">ابحث • اكتشف • ابتكر • اخترع</div>
+  <h1>Feeling Stuck — بين بابين</h1>
+  <p class="lead">مقطع 3D عمودي يختصر بأسلوبنا الخاص أفكار حلقة «الشعور بأنك عالق بين
+  خيارين»: طائر صغير بين باب المستقبل الذهبي وباب رضا الناس الحجري، يختار بصدق ويطير.
+  رندرناه بمحرك 3D كتبناه بأنفسنا بلغة C بعد أن بحثنا واكتشفنا أن الجهاز بلا Blender ولا WebGL.</p>
+</header>
+
+<div id="scene" aria-label="معاينة ثلاثية الأبعاد تفاعلية لمشهد البابين"></div>
+<p class="hint">اسحب لتدوير الكاميرا حول البابين — Drag to orbit</p>
+
+<section>
+  <h2>النقاط الـ12 المطبقة في المقطع</h2>
+  <ol>
+    <li>Instancing</li><li>PBR Materials</li><li>Ray Tracing</li>
+    <li>Subdivision Surface</li><li>Feather Groom</li><li>Inverse Kinematics</li>
+    <li>Rayleigh Scattering</li><li>Emission</li><li>Volumetric Light</li>
+    <li>Motion Blur</li><li>Quaternion Rotation</li><li>ACES Tone Mapping</li>
+  </ol>
+  <h2>البناء</h2>
+  <p><code>gcc -O3 -march=native -o src/renderer3d src/renderer3d.c -lm</code><br>
+     <code>python3 src/build.py final</code></p>
+  <p>المقطع النهائي: <a href="final/feeling-stuck-3d.mp4">final/feeling-stuck-3d.mp4</a></p>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+const el = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;   // 12 ACES Tone Mapping
+el.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a4d8f);          // Rayleigh-ish blue
+scene.fog = new THREE.Fog(0x8aa7d6, 14, 30);
+const camera = new THREE.PerspectiveCamera(55, 3/4, .1, 100);
+
+scene.add(new THREE.HemisphereLight(0xbcd4ff, 0x40342a, .9));
+const sun = new THREE.DirectionalLight(0xffe3b3, 2.4);
+sun.position.set(-4,7,5); scene.add(sun);
+const doorLight = new THREE.PointLight(0xffa64d, 30, 12); // 8 Emission light
+doorLight.position.set(-1.75,.1,-1.6); scene.add(doorLight);
+
+const gold  = new THREE.MeshStandardMaterial({color:0xf2a63b,metalness:.9,roughness:.27}); // 2 PBR
+const goldD = new THREE.MeshStandardMaterial({color:0x9a6420,metalness:.85,roughness:.45});
+const stone = new THREE.MeshStandardMaterial({color:0x767c88,metalness:0,roughness:.92});
+const stoneD= new THREE.MeshStandardMaterial({color:0x4a4f59,metalness:0,roughness:.95});
+const teal  = new THREE.MeshStandardMaterial({color:0x12808c,roughness:.55});
+const belly = new THREE.MeshStandardMaterial({color:0xf5e6c2,roughness:.8});
+const cardM = new THREE.MeshStandardMaterial({color:0xe4ddc8,roughness:.9});
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(18,14),
+  new THREE.MeshStandardMaterial({color:0x2a3040,metalness:.35,roughness:.28}));
+floor.rotation.x = -Math.PI/2; floor.position.y = -1.8; scene.add(floor);
+
+function door(cx, leaf, frame, cards){
+  const g = new THREE.Group(); const base=-1.8, top=1.85, hw=.95, z=-2.4;
+  const post = new THREE.BoxGeometry(.22,top-base+.2,.32);
+  [-1,1].forEach(s=>{const m=new THREE.Mesh(post,frame);
+    m.position.set(cx+s*(hw+.1),(base+top)/2,z); g.add(m);});
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(2*hw+.44,.24,.32),frame);
+  lintel.position.set(cx,top+.1,z); g.add(lintel);
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(hw+.1,.1,10,28,Math.PI),frame);
+  arch.position.set(cx,top+.1,z); arch.scale.y=.6; g.add(arch);
+  [-1,1].forEach(s=>{
+    const leafMesh = new THREE.Mesh(new THREE.BoxGeometry(hw-.03,top-base-.08,.14),leaf);
+    leafMesh.position.set(cx+s*(hw-.03)/2,(base+top)/2,z); g.add(leafMesh);
+    for(let k=0;k<3;k++){
+      const panel=new THREE.Mesh(new THREE.BoxGeometry(hw-.3,.88,.05),frame);
+      panel.position.set(cx+s*(hw-.03)/2,-1.15+k*1.15,z+.09); g.add(panel);}});
+  if(cards){
+    for(let i=0;i<16;i++){
+      const c=new THREE.Mesh(new THREE.PlaneGeometry(.28,.38),cardM);
+      const rx=Math.abs(Math.sin(i*3.7)*43758)%1, ry=Math.abs(Math.sin(i*9.1+2)*24634)%1;
+      c.position.set(cx-hw+.22+rx*(2*hw-.44), base+.5+ry*(top-base-1), z+.1);
+      c.rotation.z=(rx-.5)*.35; g.add(c);}
+    for(let i=0;i<15;i++){
+      const u=i/14, link=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),stoneD);
+      link.position.set(cx-hw+2*hw*u,.55-Math.sin(u*Math.PI)*.38,z+.16); g.add(link);}}
+  else{
+    const core=new THREE.Mesh(new THREE.CircleGeometry(.24,28),
+      new THREE.MeshStandardMaterial({color:0xffc45c,emissive:0xff9e38,emissiveIntensity:2.4}));
+    core.position.set(cx,.12,z+.12); g.add(core);}
+  scene.add(g); return g;
+}
+door(-1.75, gold, goldD, false);
+door( 1.75, stone, stoneD, true);
+
+// 1 Instancing: one mini-door geometry, many instances
+const miniGeo = new THREE.BoxGeometry(.62,1.16,.08);
+const mini = new THREE.InstancedMesh(miniGeo,
+  new THREE.MeshStandardMaterial({color:0xc79a52,metalness:.6,roughness:.5}), 54);
+{ const m=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler();
+  let n=0;
+  for(let row=0;row<6;row++)for(let col=0;col<9;col++){
+    e.set(0,Math.sin(col+row)*.25,0); q.setFromEuler(e);
+    const s=.55+row*.06;
+    m.compose(new THREE.Vector3(-4.6+col*1.15+(row%2)*.5,-1.3+row*1.05,-5.2-row*.55),
+              q,new THREE.Vector3(s,s,s));
+    mini.setMatrixAt(n++,m);} }
+scene.add(mini);
+
+// the bird
+const bird = new THREE.Group();
+const body = new THREE.Mesh(new THREE.SphereGeometry(.52,32,22), teal);
+body.scale.set(1.15,1,.92); bird.add(body);
+const bellyM = new THREE.Mesh(new THREE.SphereGeometry(.4,24,18), belly);
+bellyM.position.set(.16,-.16,0); bellyM.scale.set(.85,.95,.8); bird.add(bellyM);
+const head = new THREE.Mesh(new THREE.SphereGeometry(.34,28,20), teal);
+head.position.set(.42,.42,0); bird.add(head);
+const beak = new THREE.Mesh(new THREE.ConeGeometry(.13,.36,14),
+  new THREE.MeshStandardMaterial({color:0xf29e1f,roughness:.5}));
+beak.rotation.z=-Math.PI/2; beak.position.set(.86,.37,0); bird.add(beak);
+[-1,1].forEach(s=>{
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:.25}));
+  eye.position.set(.58,.52,s*.2); bird.add(eye);
+  const pup=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),
+    new THREE.MeshStandardMaterial({color:0x11131c,roughness:.15}));
+  pup.position.set(.65,.52,s*.24); bird.add(pup);});
+// 5 Feather Groom: instanced feathers over the body
+const featherGeo = new THREE.ConeGeometry(.045,.3,5);
+const feathers = new THREE.InstancedMesh(featherGeo,
+  new THREE.MeshStandardMaterial({color:0x0d5f6b,roughness:.65}), 220);
+{ const m=new THREE.Matrix4(), up=new THREE.Vector3(0,1,0);
+  for(let i=0;i<220;i++){
+    const y=1-2*(i+.5)/220, r=Math.sqrt(Math.max(0,1-y*y)), th=i*2.39996;
+    const dir=new THREE.Vector3(r*Math.cos(th),y,r*Math.sin(th));
+    const pos=new THREE.Vector3(dir.x*.58,dir.y*.5,dir.z*.46);
+    const tangent=new THREE.Vector3(-1,-.55,0).addScaledVector(dir,.35).normalize();
+    const q=new THREE.Quaternion().setFromUnitVectors(up,tangent);
+    m.compose(pos.clone().addScaledVector(tangent,.12),q,new THREE.Vector3(1,1,1));
+    feathers.setMatrixAt(i,m);} }
+bird.add(feathers);
+bird.position.set(-.95,-1.02,0); bird.rotation.y=2.35;
+scene.add(bird);
+
+// 9 Volumetric Light cones (additive)
+for(let i=0;i<4;i++){
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(.55,3.6,18,1,true),
+    new THREE.MeshBasicMaterial({color:0xffcc80,transparent:true,opacity:.10,
+      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  cone.position.set(-2.0+i*.34,.1,-1.2); cone.rotation.z=.28; scene.add(cone);}
+
+let az=.35, pol=1.25, dist=9.5, dragging=false, px=0, py=0;
+el.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{ if(!dragging)return;
+  az-=(e.clientX-px)*.006; pol=Math.min(1.5,Math.max(.5,pol-(e.clientY-py)*.006));
+  px=e.clientX;py=e.clientY;});
+el.addEventListener('wheel',e=>{e.preventDefault();
+  dist=Math.min(14,Math.max(5,dist+e.deltaY*.01));},{passive:false});
+
+function resize(){ const w=el.clientWidth,h=el.clientHeight;
+  renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+addEventListener('resize',resize); resize();
+
+const clock=new THREE.Clock();
+(function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  if(!dragging) az+=.0012;
+  camera.position.set(Math.sin(az)*Math.sin(pol)*dist,
+                      Math.cos(pol)*dist+.4,
+                      Math.cos(az)*Math.sin(pol)*dist);
+  camera.lookAt(-.4,0,-1.4);
+  bird.position.y=-1.02+Math.sin(t*2.2)*.03;
+  bird.rotation.z=Math.sin(t*1.7)*.04;
+  doorLight.intensity=26+Math.sin(t*3)*6;
+  renderer.render(scene,camera);
+})();
+</script>
+</body>
+</html>
